@@ -1,8 +1,9 @@
 using Application.interfaces;
 using Application.Services;
-using Domain.Data;
+using Infrastructure.Data;
 using Domain.interfaces;
 using Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
 using WebApi.MiddleWares;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,7 +14,8 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddScoped<Database>();
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IPatientRepository , PatientRepository>();
 builder.Services.AddScoped<IPatientService , PatientService>();
 

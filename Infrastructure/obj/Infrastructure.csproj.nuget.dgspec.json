@@ -736,6 +736,10 @@
             "Dapper": {
               "target": "Package",
               "version": "[2.1.89, )"
+            },
+            "Npgsql.EntityFrameworkCore.PostgreSQL": {
+              "target": "Package",
+              "version": "[10.0.3, )"
             }
           },
           "imports": [

@@ -1,56 +1,52 @@
-using Domain.Data;
 using Domain.interfaces;
 using Domain.Models;
-using Dapper;
+using Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class RoomRepository(Database database) : IRoomRepository
+public class RoomRepository(AppDbContext appDbContext) : IRoomRepository
 {
-    private Database _database = database;
+    private AppDbContext _context = appDbContext;
+
     public async Task<bool> AddRoom(Room room)
     {
-        using var connection = _database.Connection();
-        connection.Open();
-        var query = "insert into rooms (name , isactive) values (@name , @isactive)";
-        var res = await connection.ExecuteAsync(query, room);
+        _context.Rooms.Add(room);
+        var res = await _context.SaveChangesAsync();
         return res > 0;
-    }   
+    }
 
     public async Task<bool> DeleteRoom(int id)
     {
-        using var connection = _database.Connection();
-        connection.Open();
-        var query = "delete from rooms where id = @id";
-        var res = await connection.ExecuteAsync(query, new { id });
+        var room = await _context.Rooms.FirstOrDefaultAsync(x => x.Id == id);
+        if (room == null)
+            return false;
+
+        _context.Rooms.Remove(room);
+        var res = await _context.SaveChangesAsync();
         return res > 0;
     }
 
     public async Task<List<Room>> GetAllRooms()
     {
-        using var connection = _database.Connection();
-        connection.Open();
-        var query = "select * from rooms";
-        var res = await connection.QueryAsync<Room>(query);
-        return res.ToList();
+        return await _context.Rooms.ToListAsync();
     }
 
     public async Task<Room> GetRoom(int id)
     {
-        using var connection = _database.Connection();
-        connection.Open();
-        var query = "select * from rooms where id = @id";
-        var res = await connection.QueryFirstOrDefaultAsync<Room>(query, new { id });
-        return res!;
+        var room = await _context.Rooms.FirstOrDefaultAsync(x => x.Id == id);
+        return room!;
     }
 
-    public async Task<bool> UpdateRoom(Room room , int id)
+    public async Task<bool> UpdateRoom(Room room, int id)
     {
-        using var connection = _database.Connection();
-        connection.Open();
-        var query = "update rooms set name = @name, isactive = @isactive where id = @id";
-        var res = await connection.ExecuteAsync(query, new{id , room.Name , room.IsActive});
+        var existing = await _context.Rooms.FirstOrDefaultAsync(x => x.Id == id);
+        if (existing == null)
+            return false;
+
+        existing.Name = room.Name;
+        existing.IsActive = room.IsActive;
+        var res = await _context.SaveChangesAsync();
         return res > 0;
     }
-
 }

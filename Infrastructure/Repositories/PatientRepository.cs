@@ -1,58 +1,55 @@
-using Domain.Data;
 using Domain.interfaces;
 using Domain.Models;
-using Dapper;
+using Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class PatientRepository(Database database) : IPatientRepository
+public class PatientRepository(AppDbContext appDbContext) : IPatientRepository
 {
-    private Database _database = database;
+    private AppDbContext _context = appDbContext;
 
     public async Task<bool> AddPatient(Patient patient)
     {
-        using var connection = _database.Connection();
-        connection.Open();
-        var query = 
-        "insert into patients (fullname, phone, birthdate, isactive, createdat) values (@fullname, @phone, @birthdate, @isactive, @createdat)";
-        var res = await connection.ExecuteAsync(query , patient);
-        return res>0;
+        _context.Patients.Add(patient);
+        var res = await _context.SaveChangesAsync();
+        return res > 0;
     }
 
     public async Task<bool> DeletePatient(int id)
     {
-        using var connection = _database.Connection();
-        connection.Open();
-        var query = "delete from patients where id = @id";
-        var res = await connection.ExecuteAsync(query, new {id});
+        var patient = await _context.Patients.FirstOrDefaultAsync(x => x.Id == id);
+        if (patient == null)
+            return false;
+
+        _context.Patients.Remove(patient);
+        var res = await _context.SaveChangesAsync();
         return res > 0;
     }
 
     public async Task<List<Patient>> GetAllPatients()
     {
-        using var connection = _database.Connection();
-        connection.Open();
-        var query = "select * from patients";
-        var res = await connection.QueryAsync<Patient>(query);
-        return res.ToList();
+        return await _context.Patients.ToListAsync();
     }
 
     public async Task<Patient> GetPatient(int id)
     {
-        using var connection = _database.Connection();
-        connection.Open();
-        var query = "select * from patients where id = @id";
-        var res = await connection.QueryFirstOrDefaultAsync<Patient>(query, new {id});
-        return res!;
+        var patient = await _context.Patients.FirstOrDefaultAsync(x => x.Id == id);
+        return patient!;
     }
 
-    public async Task<bool> UpdatePatient(Patient patient , int id)
+    public async Task<bool> UpdatePatient(Patient patient, int id)
     {
-        using var connection = _database.Connection();
-        connection.Open();
-        var query = "update patients set fullname = @fullname, phone = @phone, birthdate = @birthdate, isactive = @isactive, createdat = @createdat where id = @id";
-        var res = await connection.ExecuteAsync(query, new{id , patient.Fullname , patient.Phone , patient.BirthDate , patient.IsActive , patient.CreateDat});
+        var existing = await _context.Patients.FirstOrDefaultAsync(x => x.Id == id);
+        if (existing == null)
+            return false;
+
+        existing.Fullname = patient.Fullname;
+        existing.Phone = patient.Phone;
+        existing.BirthDate = patient.BirthDate;
+        existing.IsActive = patient.IsActive;
+        existing.CreateDat = patient.CreateDat;
+        var res = await _context.SaveChangesAsync();
         return res > 0;
     }
-
 }

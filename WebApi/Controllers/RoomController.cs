@@ -1,6 +1,7 @@
 using Application.interfaces;
-using Application.DTOs;
+using Application.DTOs.RoomDtos;
 using Application.Responses;
+using Domain.Filters;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
@@ -9,35 +10,35 @@ namespace WebApi.Controllers;
 [Route("api/[controller]")]
 public class RoomController(IRoomService roomService) : ControllerBase
 {
-    private IRoomService _roomService = roomService;
+    private IRoomService _service = roomService;
 
     [HttpGet]
-    public async Task<ApiResponse<List<RoomDto>>> GetAllRooms()
+    public async Task<PageResponse<List<RoomDto>>> GetRooms([FromQuery] RoomFilter filter)
     {
-        return await _roomService.GetAllRooms();
+        return await _service.GetRooms(filter);
     }
 
-    [HttpGet("{id}")]
-    public async Task<ApiResponse<RoomDto>> GetRoom(int id)
+    [HttpGet("{id:int}")]
+    public async Task<ApiResponse<RoomByIdDto?>> GetRoom(int id)
     {
-        return await _roomService.GetRoom(id);
+        return await _service.GetRoom(id);
     }
 
     [HttpPost]
-    public async Task<ApiResponse<bool>> AddRoom(RoomDto room)
+    public async Task<ApiResponse<bool>> AddRoom(CreateRoomDto dto)
     {
-        return await _roomService.AddRoom(room);
+        return await _service.AddRoom(dto);
     }
 
-    [HttpDelete]
+    [HttpDelete("{id:int}")]
     public async Task<ApiResponse<bool>> DeleteRoom(int id)
     {
-        return await _roomService.DeleteRoom(id);
+        return await _service.DeleteRoom(id);
     }
 
-    [HttpPut]
-    public async Task<ApiResponse<bool>> UpdateRoom(RoomDto room , int id)
+    [HttpPut("{id:int}")]
+    public async Task<ApiResponse<bool>> UpdateRoom(int id, UpdateRoomDto dto)
     {
-        return await _roomService.UpdateRoom(room , id);
+        return await _service.UpdateRoom(id, dto);
     }
 }

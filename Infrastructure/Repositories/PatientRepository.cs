@@ -1,5 +1,6 @@
 using Domain.interfaces;
 using Domain.Models;
+using Domain.Filters;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,20 +28,41 @@ public class PatientRepository(AppDbContext appDbContext) : IPatientRepository
         return res > 0;
     }
 
-    public async Task<List<Patient>> GetAllPatients()
+    public async Task<(List<Patient> Items, int TotalRecords)> GetPatients(PatientFilter filter)
     {
-        return await _context.Patients.ToListAsync();
+        var patients = _context.Patients.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Fullname))
+            patients = patients.Where(x => x.Fullname.ToLower().Contains(filter.Fullname.ToLower()));
+        if (!string.IsNullOrWhiteSpace(filter.Phone))
+            patients = patients.Where(x => x.Phone.Contains(filter.Phone));
+        if (filter.BirthDate.HasValue)
+            patients = patients.Where(x => x.BirthDate.Date == filter.BirthDate.Value.Date);
+        if (filter.IsActive.HasValue)
+            patients = patients.Where(x => x.IsActive == filter.IsActive.Value);
+        if (filter.CreatedFrom.HasValue)
+            patients = patients.Where(x => x.CreateDat >= filter.CreatedFrom.Value);
+        if (filter.CreatedTo.HasValue)
+            patients = patients.Where(x => x.CreateDat <= filter.CreatedTo.Value);
+
+        var totalRecords = await patients.CountAsync();
+        var items = await patients
+            .OrderBy(x => x.Id)
+            .Skip((filter.PageNumber - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        return (items, totalRecords);
     }
 
-    public async Task<Patient> GetPatient(int id)
+    public async Task<Patient?> GetPatient(int id)
     {
-        var patient = await _context.Patients.FirstOrDefaultAsync(x => x.Id == id);
-        return patient!;
+        return await _context.Patients.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
     }
 
-    public async Task<bool> UpdatePatient(Patient patient, int id)
+    public async Task<bool> UpdatePatient(Patient patient)
     {
-        var existing = await _context.Patients.FirstOrDefaultAsync(x => x.Id == id);
+        var existing = await _context.Patients.FirstOrDefaultAsync(x => x.Id == patient.Id);
         if (existing == null)
             return false;
 

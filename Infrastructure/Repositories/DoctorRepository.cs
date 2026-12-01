@@ -1,5 +1,6 @@
 using Domain.interfaces;
 using Domain.Models;
+using Domain.Filters;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,20 +28,39 @@ public class DoctorRepository(AppDbContext appDbContext) : IDoctorRepository
         return res > 0;
     }
 
-    public async Task<List<Doctor>> GetAllDoctors()
+    public async Task<(List<Doctor> Items, int TotalRecords)> GetDoctors(DoctorFilter filter)
     {
-        return await _context.Doctors.ToListAsync();
+        var doctors = _context.Doctors.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Fullname))
+            doctors = doctors.Where(x => x.Fullname.ToLower().Contains(filter.Fullname.ToLower()));
+        if (!string.IsNullOrWhiteSpace(filter.Specialty))
+            doctors = doctors.Where(x => x.Specialty.ToLower().Contains(filter.Specialty.ToLower()));
+        if (filter.IsActive.HasValue)
+            doctors = doctors.Where(x => x.IsActive == filter.IsActive.Value);
+        if (filter.HiredFrom.HasValue)
+            doctors = doctors.Where(x => x.Hiredat >= filter.HiredFrom.Value);
+        if (filter.HiredTo.HasValue)
+            doctors = doctors.Where(x => x.Hiredat <= filter.HiredTo.Value);
+
+        var totalRecords = await doctors.CountAsync();
+        var items = await doctors
+            .OrderBy(x => x.Id)
+            .Skip((filter.PageNumber - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        return (items, totalRecords);
     }
 
-    public async Task<Doctor> GetDoctor(int id)
+    public async Task<Doctor?> GetDoctor(int id)
     {
-        var doctor = await _context.Doctors.FirstOrDefaultAsync(x => x.Id == id);
-        return doctor!;
+        return await _context.Doctors.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
     }
 
-    public async Task<bool> UpdateDoctor(Doctor doctor, int id)
+    public async Task<bool> UpdateDoctor(Doctor doctor)
     {
-        var existing = await _context.Doctors.FirstOrDefaultAsync(x => x.Id == id);
+        var existing = await _context.Doctors.FirstOrDefaultAsync(x => x.Id == doctor.Id);
         if (existing == null)
             return false;
 

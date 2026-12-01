@@ -1,5 +1,6 @@
 using Domain.interfaces;
 using Domain.Models;
+using Domain.Filters;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,20 +28,33 @@ public class RoomRepository(AppDbContext appDbContext) : IRoomRepository
         return res > 0;
     }
 
-    public async Task<List<Room>> GetAllRooms()
+    public async Task<(List<Room> Items, int TotalRecords)> GetRooms(RoomFilter filter)
     {
-        return await _context.Rooms.ToListAsync();
+        var rooms = _context.Rooms.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Name))
+            rooms = rooms.Where(x => x.Name.ToLower().Contains(filter.Name.ToLower()));
+        if (filter.IsActive.HasValue)
+            rooms = rooms.Where(x => x.IsActive == filter.IsActive.Value);
+
+        var totalRecords = await rooms.CountAsync();
+        var items = await rooms
+            .OrderBy(x => x.Id)
+            .Skip((filter.PageNumber - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        return (items, totalRecords);
     }
 
-    public async Task<Room> GetRoom(int id)
+    public async Task<Room?> GetRoom(int id)
     {
-        var room = await _context.Rooms.FirstOrDefaultAsync(x => x.Id == id);
-        return room!;
+        return await _context.Rooms.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
     }
 
-    public async Task<bool> UpdateRoom(Room room, int id)
+    public async Task<bool> UpdateRoom(Room room)
     {
-        var existing = await _context.Rooms.FirstOrDefaultAsync(x => x.Id == id);
+        var existing = await _context.Rooms.FirstOrDefaultAsync(x => x.Id == room.Id);
         if (existing == null)
             return false;
 

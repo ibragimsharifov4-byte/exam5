@@ -1,6 +1,7 @@
 using Application.interfaces;
-using Application.DTOs;
+using Application.DTOs.DoctorDtos;
 using Application.Responses;
+using Domain.Filters;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
@@ -12,32 +13,32 @@ public class DoctorController(IDoctorService doctorService) : ControllerBase
     private IDoctorService _service = doctorService;
 
     [HttpGet]
-    public async Task<ApiResponse<List<DoctorDto>>> GetAllDoctors()
+    public async Task<PageResponse<List<DoctorDto>>> GetDoctors([FromQuery] DoctorFilter filter)
     {
-        return await _service.GetAllDoctors();
+        return await _service.GetDoctors(filter);
     }
 
-    [HttpGet("{id}")]
-    public async Task<ApiResponse<DoctorDto>> GetDoctor(int id)
+    [HttpGet("{id:int}")]
+    public async Task<ApiResponse<DoctorByIdDto?>> GetDoctor(int id)
     {
         return await _service.GetDoctor(id);
     }
 
     [HttpPost]
-    public async Task<ApiResponse<bool>> AddDoctor(DoctorDto doctor)
+    public async Task<ApiResponse<bool>> AddDoctor(CreateDoctorDto dto)
     {
-        return await _service.AddDoctor(doctor);
+        return await _service.AddDoctor(dto);
     }
 
-    [HttpDelete]
+    [HttpDelete("{id:int}")]
     public async Task<ApiResponse<bool>> DeleteDoctor(int id)
     {
         return await _service.DeleteDoctor(id);
     }
 
-    [HttpPut]
-    public async Task<ApiResponse<bool>> UpdateDoctor(DoctorDto doctor , int id)
+    [HttpPut("{id:int}")]
+    public async Task<ApiResponse<bool>> UpdateDoctor(int id, UpdateDoctorDto dto)
     {
-        return await _service.UpdateDoctor(doctor , id);
+        return await _service.UpdateDoctor(id, dto);
     }
 }

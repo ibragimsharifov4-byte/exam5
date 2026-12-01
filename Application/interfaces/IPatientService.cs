@@ -1,13 +1,14 @@
 using Application.Responses;
-using Application.DTOs;
+using Application.DTOs.PatientDtos;
+using Domain.Filters;
 
 namespace Application.interfaces;
 
 public interface IPatientService
 {
-    Task<ApiResponse<List<PatientDto>>> GetAllPatients();
-    Task<ApiResponse<PatientDto>> GetPatient(int id);
-    Task<ApiResponse<bool>> AddPatient(PatientDto patient);
-    Task<ApiResponse<bool>> UpdatePatient(PatientDto patient , int id);
+    Task<PageResponse<List<PatientDto>>> GetPatients(PatientFilter filter);
+    Task<ApiResponse<PatientByIdDto?>> GetPatient(int id);
+    Task<ApiResponse<bool>> AddPatient(CreatePatientDto dto);
+    Task<ApiResponse<bool>> UpdatePatient(int id, UpdatePatientDto dto);
     Task<ApiResponse<bool>> DeletePatient(int id);
 }

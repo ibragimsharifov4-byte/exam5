@@ -1,19 +1,21 @@
 using Application.interfaces;
 using Application.DTOs.RoomDtos;
 using Application.Responses;
+using Asp.Versioning;
 using Domain.Filters;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 public class RoomController(IRoomService roomService) : ControllerBase
 {
-    private IRoomService _service = roomService;
+    private readonly IRoomService _service = roomService;
 
     [HttpGet]
-    public async Task<PageResponse<List<RoomDto>>> GetRooms([FromQuery] RoomFilter filter)
+    public async Task<PagedApiResponse<List<RoomDto>>> GetRooms([FromQuery] RoomFilter filter)
     {
         return await _service.GetRooms(filter);
     }
@@ -25,7 +27,7 @@ public class RoomController(IRoomService roomService) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ApiResponse<bool>> AddRoom(CreateRoomDto dto)
+    public async Task<ApiResponse<bool>> AddRoom([FromBody] CreateRoomDto dto)
     {
         return await _service.AddRoom(dto);
     }
@@ -37,7 +39,7 @@ public class RoomController(IRoomService roomService) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    public async Task<ApiResponse<bool>> UpdateRoom(int id, UpdateRoomDto dto)
+    public async Task<ApiResponse<bool>> UpdateRoom(int id, [FromBody] UpdateRoomDto dto)
     {
         return await _service.UpdateRoom(id, dto);
     }

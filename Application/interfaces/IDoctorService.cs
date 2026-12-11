@@ -6,7 +6,7 @@ namespace Application.interfaces;
 
 public interface IDoctorService
 {
-    Task<PageResponse<List<DoctorDto>>> GetDoctors(DoctorFilter filter);
+    Task<PagedApiResponse<List<DoctorDto>>> GetDoctors(DoctorFilter filter);
     Task<ApiResponse<DoctorByIdDto?>> GetDoctor(int id);
     Task<ApiResponse<bool>> AddDoctor(CreateDoctorDto dto);
     Task<ApiResponse<bool>> UpdateDoctor(int id, UpdateDoctorDto dto);

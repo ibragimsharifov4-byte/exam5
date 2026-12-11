@@ -1,3 +1,4 @@
+using Domain.Common;
 using Domain.Models;
 using Domain.Filters;
 
@@ -5,7 +6,7 @@ namespace Domain.interfaces;
 
 public interface IDoctorRepository
 {
-    Task<(List<Doctor> Items, int TotalRecords)> GetDoctors(DoctorFilter filter);
+    Task<PagedResult<Doctor>> GetDoctors(DoctorFilter filter);
     Task<Doctor?> GetDoctor(int id);
     Task<bool> AddDoctor(Doctor doctor);
     Task<bool> UpdateDoctor(Doctor doctor);

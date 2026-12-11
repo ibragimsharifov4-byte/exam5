@@ -1,4 +1,5 @@
 using Domain.interfaces;
+using Domain.Common;
 using Domain.Models;
 using Domain.Filters;
 using Infrastructure.Data;
@@ -28,7 +29,7 @@ public class RoomRepository(AppDbContext appDbContext) : IRoomRepository
         return res > 0;
     }
 
-    public async Task<(List<Room> Items, int TotalRecords)> GetRooms(RoomFilter filter)
+    public async Task<PagedResult<Room>> GetRooms(RoomFilter filter)
     {
         var rooms = _context.Rooms.AsNoTracking().AsQueryable();
 
@@ -44,7 +45,7 @@ public class RoomRepository(AppDbContext appDbContext) : IRoomRepository
             .Take(filter.PageSize)
             .ToListAsync();
 
-        return (items, totalRecords);
+        return new PagedResult<Room> { Items = items, TotalRecords = totalRecords };
     }
 
     public async Task<Room?> GetRoom(int id)

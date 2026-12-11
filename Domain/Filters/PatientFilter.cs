@@ -1,6 +1,6 @@
 namespace Domain.Filters;
 
-public class PatientFilter
+public class PatientFilter : PaginationFilter
 {
     public string? Fullname { get; set; }
     public string? Phone { get; set; }
@@ -8,6 +8,4 @@ public class PatientFilter
     public bool? IsActive { get; set; }
     public DateTime? CreatedFrom { get; set; }
     public DateTime? CreatedTo { get; set; }
-    public int PageNumber { get; set; } = 1;
-    public int PageSize { get; set; } = 10;
 }

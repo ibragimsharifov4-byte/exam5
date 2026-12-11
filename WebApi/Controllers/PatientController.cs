@@ -1,19 +1,21 @@
 using Application.interfaces;
 using Application.DTOs.PatientDtos;
 using Application.Responses;
+using Asp.Versioning;
 using Domain.Filters;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 public class PatientController(IPatientService patientService) : ControllerBase
 {
-    private IPatientService _service = patientService;
+    private readonly IPatientService _service = patientService;
 
     [HttpGet]
-    public async Task<PageResponse<List<PatientDto>>> GetPatients([FromQuery] PatientFilter filter)
+    public async Task<PagedApiResponse<List<PatientDto>>> GetPatients([FromQuery] PatientFilter filter)
     {
         return await _service.GetPatients(filter);
     }
@@ -25,7 +27,7 @@ public class PatientController(IPatientService patientService) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ApiResponse<bool>> AddPatient(CreatePatientDto dto)
+    public async Task<ApiResponse<bool>> AddPatient([FromBody] CreatePatientDto dto)
     {
         return await _service.AddPatient(dto);
     }
@@ -37,7 +39,7 @@ public class PatientController(IPatientService patientService) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    public async Task<ApiResponse<bool>> UpdatePatient(int id, UpdatePatientDto dto)
+    public async Task<ApiResponse<bool>> UpdatePatient(int id, [FromBody] UpdatePatientDto dto)
     {
         return await _service.UpdatePatient(id, dto);
     }

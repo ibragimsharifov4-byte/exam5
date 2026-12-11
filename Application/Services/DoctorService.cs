@@ -5,12 +5,58 @@ using Application.interfaces;
 using Application.Responses;
 using Domain.Models;
 using Domain.Filters;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
 
-public class DoctorService(IDoctorRepository doctorRepository) : IDoctorService
+public class DoctorService(IDoctorRepository doctorRepository, IMemoryCache cache) : IDoctorService
 {
-    private IDoctorRepository _repository = doctorRepository;
+    private readonly IMemoryCache _cache = cache;
+    private readonly IDoctorRepository _repository = doctorRepository;
+
+    public async Task<PagedApiResponse<List<DoctorDto>>> GetDoctors(DoctorFilter filter)
+    {
+        var key = $"doctors_{filter.Fullname}_{filter.Specialty}_{filter.IsActive}_{filter.HiredFrom}_{filter.HiredTo}_{filter.PageNumber}_{filter.PageSize}";
+        if (_cache.TryGetValue(key, out PagedApiResponse<List<DoctorDto>>? cached))
+            return cached!;
+
+        var res = await _repository.GetDoctors(filter);
+        var dtos = res.Items.Select(x => new DoctorDto
+        {
+            Id = x.Id,
+            Fullname = x.Fullname,
+            Specialty = x.Specialty,
+            IsActive = x.IsActive,
+            Hiredat = x.Hiredat
+        }).ToList();
+
+        var response = new PagedApiResponse<List<DoctorDto>>(HttpStatusCode.OK, "List of Doctors!", dtos, res.TotalRecords, filter.PageNumber, filter.PageSize);
+        _cache.Set(key, response, TimeSpan.FromMinutes(5));
+        return response;
+    }
+
+    public async Task<ApiResponse<DoctorByIdDto?>> GetDoctor(int id)
+    {
+        var key = $"doctor_{id}";
+        if (_cache.TryGetValue(key, out ApiResponse<DoctorByIdDto?>? cached))
+            return cached!;
+
+        var res = await _repository.GetDoctor(id);
+        if (res == null)
+            return new ApiResponse<DoctorByIdDto?>(HttpStatusCode.NotFound, "Not Found!", null);
+
+        var dto = new DoctorByIdDto
+        {
+            Id = res.Id,
+            Fullname = res.Fullname,
+            Specialty = res.Specialty,
+            IsActive = res.IsActive,
+            Hiredat = res.Hiredat
+        };
+        var response = new ApiResponse<DoctorByIdDto?>(HttpStatusCode.OK, "Found!", dto);
+        _cache.Set(key, response, TimeSpan.FromMinutes(5));
+        return response;
+    }
 
     public async Task<ApiResponse<bool>> AddDoctor(CreateDoctorDto dto)
     {
@@ -23,65 +69,8 @@ public class DoctorService(IDoctorRepository doctorRepository) : IDoctorService
         };
         var res = await _repository.AddDoctor(model);
         return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Added!", true)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not Added!", false);
-    }
-
-    public async Task<ApiResponse<bool>> DeleteDoctor(int id)
-    {
-        var res = await _repository.DeleteDoctor(id);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", true)
-        : new ApiResponse<bool>(HttpStatusCode.NotFound, "Not Found!", false);
-    }
-
-    public async Task<PageResponse<List<DoctorDto>>> GetDoctors(DoctorFilter filter)
-    {
-        filter.PageNumber = filter.PageNumber < 1 ? 1 : filter.PageNumber;
-        filter.PageSize = filter.PageSize < 1 ? 10 : filter.PageSize;
-        filter.PageSize = filter.PageSize > 100 ? 100 : filter.PageSize;
-
-        var (res, totalRecords) = await _repository.GetDoctors(filter);
-        var items = new List<DoctorDto>();
-        foreach (var x in res)
-        {
-            items.Add(new DoctorDto
-            {
-                Id = x.Id,
-                Fullname = x.Fullname,
-                Specialty = x.Specialty,
-                IsActive = x.IsActive,
-                Hiredat = x.Hiredat
-            });
-        }
-
-        return new PageResponse<List<DoctorDto>>
-        {
-            StatusCode = HttpStatusCode.OK,
-            Message = "List of Doctors!",
-            Data = items,
-            PageNumber = filter.PageNumber,
-            PageSize = filter.PageSize,
-            TotalRecords = totalRecords,
-            TotalPages = (int)Math.Ceiling((double)totalRecords / filter.PageSize)
-        };
-    }
-
-    public async Task<ApiResponse<DoctorByIdDto?>> GetDoctor(int id)
-    {
-        var res = await _repository.GetDoctor(id);
-        if (res == null)
-            return new ApiResponse<DoctorByIdDto?>(HttpStatusCode.NotFound, "Not Found!", null);
-
-        var dto = new DoctorByIdDto
-        {
-            Id = res.Id,
-                Fullname = res.Fullname,
-                Specialty = res.Specialty,
-                IsActive = res.IsActive,
-                Hiredat = res.Hiredat
-        };
-        return new ApiResponse<DoctorByIdDto?>(HttpStatusCode.OK, "Found!", dto);
+        ? new ApiResponse<bool>(HttpStatusCode.Created, "Added!", true)
+        : new ApiResponse<bool>(HttpStatusCode.BadRequest, "Not Added!", false);
     }
 
     public async Task<ApiResponse<bool>> UpdateDoctor(int id, UpdateDoctorDto dto)
@@ -98,5 +87,13 @@ public class DoctorService(IDoctorRepository doctorRepository) : IDoctorService
         return res
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", true)
         : new ApiResponse<bool>(HttpStatusCode.NotFound, "Not Updated!", false);
+    }
+
+    public async Task<ApiResponse<bool>> DeleteDoctor(int id)
+    {
+        var res = await _repository.DeleteDoctor(id);
+        return res
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", true)
+        : new ApiResponse<bool>(HttpStatusCode.NotFound, "Not Found!", false);
     }
 }

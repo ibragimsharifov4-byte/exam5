@@ -6,7 +6,7 @@ namespace Application.interfaces;
 
 public interface IRoomService
 {
-    Task<PageResponse<List<RoomDto>>> GetRooms(RoomFilter filter);
+    Task<PagedApiResponse<List<RoomDto>>> GetRooms(RoomFilter filter);
     Task<ApiResponse<RoomByIdDto?>> GetRoom(int id);
     Task<ApiResponse<bool>> AddRoom(CreateRoomDto dto);
     Task<ApiResponse<bool>> UpdateRoom(int id, UpdateRoomDto dto);

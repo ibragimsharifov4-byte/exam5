@@ -1,4 +1,5 @@
 using Domain.interfaces;
+using Domain.Common;
 using Domain.Models;
 using Domain.Filters;
 using Infrastructure.Data;
@@ -28,7 +29,7 @@ public class DoctorRepository(AppDbContext appDbContext) : IDoctorRepository
         return res > 0;
     }
 
-    public async Task<(List<Doctor> Items, int TotalRecords)> GetDoctors(DoctorFilter filter)
+    public async Task<PagedResult<Doctor>> GetDoctors(DoctorFilter filter)
     {
         var doctors = _context.Doctors.AsNoTracking().AsQueryable();
 
@@ -50,7 +51,7 @@ public class DoctorRepository(AppDbContext appDbContext) : IDoctorRepository
             .Take(filter.PageSize)
             .ToListAsync();
 
-        return (items, totalRecords);
+        return new PagedResult<Doctor> { Items = items, TotalRecords = totalRecords };
     }
 
     public async Task<Doctor?> GetDoctor(int id)

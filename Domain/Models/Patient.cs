@@ -7,5 +7,5 @@ public class Patient
     public string Phone { get; set; } = null!;
     public DateTime BirthDate { get; set; }
     public bool IsActive { get; set; } = true;
-    public DateTime CreateDat { get; set; } = DateTime.Now;
+    public DateTime CreateDat { get; set; } = DateTime.UtcNow;
 }

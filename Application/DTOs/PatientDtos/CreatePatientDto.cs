@@ -6,5 +6,4 @@ public class CreatePatientDto
     public string Phone { get; set; } = null!;
     public DateTime BirthDate { get; set; }
     public bool IsActive { get; set; }
-    public DateTime CreateDat { get; set; }
 }
